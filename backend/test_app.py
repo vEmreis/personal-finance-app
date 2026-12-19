@@ -54,6 +54,7 @@ def test_balance_follows_transactions_and_may_be_negative(auth):
     add(auth, "expense", 15_050, category="Market")
     data = client.get("/transactions", headers=auth).json()
     assert data["balance"] == -5_050
+    assert (data["month"]["income"], data["month"]["expense"]) == (10_000, 15_050)
     client.delete(f"/transactions/{data['items'][0]['id']}", headers=auth)
     assert client.get("/transactions", headers=auth).json()["balance"] == 10_000
 
@@ -102,6 +103,7 @@ def test_demo_data_only_once(auth):
 
 def test_prediction_uses_only_finished_months(auth):
     assert predict(auth)["method"] == "default"
+    assert predict(auth)["history"] == []
     add(auth, "expense", 99_999, category="Market")
     assert predict(auth)["method"] == "default"  # içinde bulunulan ay sayılmaz
     add(auth, "expense", 10_000, months_ago(2), "Market")
@@ -236,6 +238,8 @@ def test_prediction_counts_known_installments_once(auth):
     p = predict(auth)
     assert (p["total"], p["installments"], p["method"]) == (12_000, 2_000, "average")
     assert p["categories"][-1]["amount"] == 2_000
+    # Geçmiş toplamlarda o ay ödenen taksitler de vardır (4.000 + 2.000).
+    assert [h["total"] for h in p["history"]] == [10_000, 16_000]
 
 
 def test_installment_months():

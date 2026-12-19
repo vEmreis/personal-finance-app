@@ -42,7 +42,7 @@ Future<dynamic> api(String method, String path, [Map<String, dynamic>? body]) as
   final int status;
   final String text;
   try {
-    final response = await http.Response.fromStream(await request.send()).timeout(const Duration(seconds: 15));
+    final response = await request.send().then(http.Response.fromStream).timeout(const Duration(seconds: 15));
     status = response.statusCode;
     text = utf8.decode(response.bodyBytes);
   } catch (_) {

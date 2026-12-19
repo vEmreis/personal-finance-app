@@ -1,4 +1,5 @@
 import 'package:finans/api.dart';
+import 'package:finans/common.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -17,5 +18,12 @@ void main() {
     expect(formatTl(1245050), '12.450,50 TL');
     expect(formatTl(-5), '-0,05 TL');
     expect(formatTl(100000000), '1.000.000,00 TL');
+  });
+
+  test('dayTitle', () {
+    final now = DateTime(2026, 1, 1, 15);
+    expect(dayTitle('2026-01-01', now), 'Bugün');
+    expect(dayTitle('2025-12-31', now), 'Dün');
+    expect(dayTitle('2025-12-30', now), '30 Aralık 2025');
   });
 }

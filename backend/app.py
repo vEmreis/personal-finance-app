@@ -323,7 +323,8 @@ def list_transactions(
         "ORDER BY date DESC, id DESC LIMIT 200",
         {"user": user["id"], "type": type, "category": category, "q": q.strip()},
     ).fetchall()
-    return {"balance": balance, "items": [dict(i) for i in items]}
+    month = summary(month_text(month_index(date.today())), db, user)
+    return {"balance": balance, "month": month, "items": [dict(i) for i in items]}
 
 
 @app.get("/export")
@@ -551,6 +552,10 @@ def predict(db: Db, user: User):
         m = month_index(date.fromisoformat(s["month"] + "-01"))
         history[CATEGORIES.index(s["category"]), m - first] = s["total"]
 
+    # Grafikte gösterilen son aylar taksitler dahil gerçek toplamlardır.
+    past = range(max(first, this_month - 5), this_month)
+    totals = [sum(spent_by_category(db, user["id"], month_text(m)).values()) for m in past]
+
     target = this_month + 1
     amounts, method = estimate(bundle, history, target % 12)
     installments = dict.fromkeys(CATEGORIES, 0)
@@ -570,6 +575,7 @@ def predict(db: Db, user: User):
         "target_month": month_text(target),
         "total": sum(amounts),
         "installments": sum(installments.values()),
+        "history": [{"month": month_text(m), "total": t} for m, t in zip(past, totals)],
         "method": method,
         "model": version,
         "categories": [{"category": c, "amount": a, "budget": budgets.get(c)} for c, a in zip(CATEGORIES, amounts)],
